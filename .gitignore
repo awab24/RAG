@@ -5,6 +5,7 @@ __pycache__/
 node_modules/
 
 .claude/
+user_file_registries/
 
 # C extensions
 *.so

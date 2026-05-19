@@ -3,6 +3,7 @@ const cors = require("cors");
 const dotenv = require("dotenv");
 const connectDB = require("./config/db");
 const userRoutes = require("./routers/userRoutes");
+const conversationRoutes = require("./routers/conversationRoutes");
 
 dotenv.config({ path: "../.env" });
 dotenv.config();
@@ -22,6 +23,7 @@ app.get("/health", (_request, response) => {
 });
 
 app.use("/api/users", userRoutes);
+app.use("/api/conversations", conversationRoutes);
 
 connectDB()
   .then(() => {

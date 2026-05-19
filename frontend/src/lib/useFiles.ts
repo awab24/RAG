@@ -25,7 +25,7 @@ function toFileInfo(file: BackendFile): FileInfo {
   };
 }
 
-export function useFiles() {
+export function useFiles(userId: string) {
   const [files, setFiles] = useState<FileInfo[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [isIngesting, setIsIngesting] = useState(false);
@@ -33,7 +33,7 @@ export function useFiles() {
   const [error, setError] = useState<string | null>(null);
 
   const refreshFiles = useCallback(async () => {
-    const response = await fetch("/api/files", { cache: "no-store" });
+    const response = await fetch(`/api/files?userId=${encodeURIComponent(userId)}`, { cache: "no-store" });
     const payload = await response.json().catch(() => null);
 
     if (!response.ok) {
@@ -42,7 +42,7 @@ export function useFiles() {
 
     const backendFiles = Array.isArray(payload?.files) ? payload.files : [];
     setFiles(backendFiles.map(toFileInfo));
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     refreshFiles().catch((refreshError) => {
@@ -77,6 +77,7 @@ export function useFiles() {
         for (const file of selectedFiles) {
           const formData = new FormData();
           formData.append("file", file);
+          formData.append("userId", userId);
 
           const response = await fetch("/api/upload", {
             method: "POST",
@@ -106,7 +107,11 @@ export function useFiles() {
           )
         );
 
-        const ingestResponse = await fetch("/api/ingest", { method: "POST" });
+        const ingestResponse = await fetch("/api/ingest", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId }),
+        });
         const ingestPayload = await ingestResponse.json().catch(() => null);
 
         if (!ingestResponse.ok) {
@@ -134,7 +139,7 @@ export function useFiles() {
         setIsIngesting(false);
       }
     },
-    [isIngesting, isUploading, refreshFiles]
+    [isIngesting, isUploading, refreshFiles, userId]
   );
 
   const deleteFile = useCallback(
@@ -142,7 +147,7 @@ export function useFiles() {
       setError(null);
 
       try {
-        const response = await fetch(`/api/files/${encodeURIComponent(fileName)}`, {
+        const response = await fetch(`/api/files/${encodeURIComponent(fileName)}?userId=${encodeURIComponent(userId)}`, {
           method: "DELETE",
         });
         const payload = await response.json().catch(() => null);
@@ -157,7 +162,7 @@ export function useFiles() {
         setError(deleteError instanceof Error ? deleteError.message : "Failed to delete file.");
       }
     },
-    [refreshFiles]
+    [refreshFiles, userId]
   );
 
   return {

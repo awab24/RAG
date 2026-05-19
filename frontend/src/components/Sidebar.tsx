@@ -1,9 +1,11 @@
-import type { FileInfo } from "@/lib/types";
+import type { Conversation, FileInfo } from "@/lib/types";
 import { FileDropZone } from "./FileDropZone";
 import { FileList } from "./FileList";
 
 interface SidebarProps {
   files: FileInfo[];
+  conversations: Conversation[];
+  activeConversationId: string | null;
   isUploading: boolean;
   isIngesting: boolean;
   ingestMessage?: string | null;
@@ -11,6 +13,7 @@ interface SidebarProps {
   onFiles: (files: FileList | File[]) => void;
   onDeleteFile?: (fileName: string) => void;
   onNewChat?: () => void;
+  onSelectConversation: (conversation: Conversation) => void;
   onLogout: () => void;
   onClose?: () => void;
   isMobileOverlay?: boolean;
@@ -18,6 +21,8 @@ interface SidebarProps {
 
 export function Sidebar({
   files,
+  conversations,
+  activeConversationId,
   isUploading,
   isIngesting,
   ingestMessage,
@@ -25,6 +30,7 @@ export function Sidebar({
   onFiles,
   onDeleteFile,
   onNewChat,
+  onSelectConversation,
   onLogout,
   onClose,
   isMobileOverlay = false,
@@ -68,6 +74,29 @@ export function Sidebar({
             </svg>
             New Chat
           </button>
+        </div>
+      )}
+
+      {conversations.length > 0 && (
+        <div className="px-4 pt-4 pb-1">
+          <p className="mb-2 text-[11px] font-[600] text-[#b0b4ba] uppercase tracking-[0.06em]">
+            Conversations
+          </p>
+          <div className="grid gap-1">
+            {conversations.map((conversation) => (
+              <button
+                key={conversation._id}
+                onClick={() => onSelectConversation(conversation)}
+                className={`min-h-9 rounded-[8px] px-3 py-2 text-left text-[12px] font-[500] leading-[1.35] transition-colors ${
+                  conversation._id === activeConversationId
+                    ? "bg-[#eaf7f2] text-[#00684d]"
+                    : "text-[#3f444b] hover:bg-[#f8f8fa]"
+                }`}
+              >
+                <span className="block truncate">{conversation.title}</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 

@@ -64,6 +64,8 @@ npm run dev
 
 The app opens on a locked sign-in/sign-up page. Sign-up calls `POST http://localhost:5000/api/users/signup` and stores the user's email plus a bcrypt password hash in MongoDB. Sign-in calls `POST http://localhost:5000/api/users/signin`; after a successful sign-in the document chat app is unlocked. Logout clears the local signed-in session.
 
+Uploaded documents and conversations are scoped to the signed-in user. Each user gets their own document folder, ingest registry, Chroma collection, file list, and saved conversation history.
+
 **4. Start backend**
 
 If you did not start the RAG API in step 1, run:
@@ -147,6 +149,9 @@ Run from the `backend/` folder with `npm run dev`.
 | `POST` | `/api/users/signup` | Create a user with `email` and `password` |
 | `POST` | `/api/users/signin` | Sign in with `email` and `password` |
 | `POST` | `/api/users` | Backward-compatible create user endpoint |
+| `GET` | `/api/conversations?userId=<id>` | Load a user's saved conversations |
+| `POST` | `/api/conversations` | Create a saved conversation |
+| `PUT` | `/api/conversations/:id` | Update a saved conversation |
 
 ## Configuration
 

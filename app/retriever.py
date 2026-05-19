@@ -9,6 +9,7 @@ from langchain_core.callbacks import Callbacks
 from langchain_core.documents import Document
 
 from .config import (
+    COLLECTION_NAME,
     RETRIEVER_K,
     ENSEMBLE_K,
     VECTOR_WEIGHT,
@@ -44,13 +45,13 @@ class ThresholdReranker(CrossEncoderReranker):
         ]
 
 
-def _fetch_all_documents_from_chroma() -> list[Document]:
+def _fetch_all_documents_from_chroma(collection_name: str = COLLECTION_NAME) -> list[Document]:
     """
     Loads every stored chunk out of ChromaDB so BM25 can build its index.
     BM25 is not a persistent database — it lives in memory and needs the raw
     text of every chunk at startup. Returns empty list if collection is empty.
     """
-    vector_store = get_vector_store()
+    vector_store = get_vector_store(collection_name)
     result = vector_store.get(include=["documents", "metadatas"])
 
     texts = result.get("documents") or []
@@ -69,7 +70,7 @@ def _fetch_all_documents_from_chroma() -> list[Document]:
     return documents
 
 
-def get_retriever(k: int = RETRIEVER_K):
+def get_retriever(k: int = RETRIEVER_K, collection_name: str = COLLECTION_NAME):
     """
     Builds the full hybrid retrieval pipeline:
       Vector retriever + BM25 retriever → EnsembleRetriever → CrossEncoder reranker
@@ -78,14 +79,14 @@ def get_retriever(k: int = RETRIEVER_K):
     if k < 1:
         raise ValueError(f"k must be at least 1, got {k}")
 
-    vector_store = get_vector_store()
+    vector_store = get_vector_store(collection_name)
 
     vector_retriever = vector_store.as_retriever(
         search_type="similarity",
         search_kwargs={"k": ENSEMBLE_K},
     )
 
-    all_docs = _fetch_all_documents_from_chroma()
+    all_docs = _fetch_all_documents_from_chroma(collection_name)
 
     if not all_docs:
         print("Falling back to vector-only retriever (no documents in store yet).")

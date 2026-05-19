@@ -3,13 +3,21 @@ import { NextRequest } from "next/server";
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8000";
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ filename: string }> }
 ) {
   const { filename } = await params;
   try {
+    const userId = request.nextUrl.searchParams.get("userId");
+    if (!userId) {
+      return new Response(JSON.stringify({ detail: "userId is required" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
     const backendResponse = await fetch(
-      `${BACKEND_URL}/files/${encodeURIComponent(filename)}`,
+      `${BACKEND_URL}/files/${encodeURIComponent(filename)}?userId=${encodeURIComponent(userId)}`,
       { method: "DELETE" }
     );
     const data = await backendResponse.json().catch(() => ({ detail: "Invalid response" }));

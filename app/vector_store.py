@@ -9,16 +9,16 @@ from .config import CHROMA_DIR, COLLECTION_NAME, EMBEDDING_MODEL
 def get_embeddings() -> OpenAIEmbeddings:
     return OpenAIEmbeddings(model=EMBEDDING_MODEL, timeout=30)
 
-def get_vector_store() -> Chroma:
+def get_vector_store(collection_name: str = COLLECTION_NAME) -> Chroma:
     return Chroma(
-        collection_name=COLLECTION_NAME,
+        collection_name=collection_name,
         embedding_function=get_embeddings(),
         persist_directory=CHROMA_DIR,
     )
 
-def list_ingested_sources() -> list[str]:
+def list_ingested_sources(collection_name: str = COLLECTION_NAME) -> list[str]:
     """Returns a sorted list of unique source file basenames in the vector store."""
-    collection = get_vector_store()._collection
+    collection = get_vector_store(collection_name)._collection
     all_results = collection.get(include=["metadatas"])
     sources = {
         Path(meta.get("source", "")).name
@@ -28,12 +28,12 @@ def list_ingested_sources() -> list[str]:
     return sorted(sources)
 
 
-def delete_document(file_name: str) -> int:
+def delete_document(file_name: str, collection_name: str = COLLECTION_NAME) -> int:
     """
     Deletes all chunks whose source metadata basename matches file_name.
     Returns the number of chunks deleted.
     """
-    collection = get_vector_store()._collection
+    collection = get_vector_store(collection_name)._collection
     all_results = collection.get(include=["metadatas"])
     ids_to_delete = [
         doc_id
@@ -45,7 +45,7 @@ def delete_document(file_name: str) -> int:
     return len(ids_to_delete)
 
 
-def ingest_documents(chunks: list[Document]) -> Chroma:
+def ingest_documents(chunks: list[Document], collection_name: str = COLLECTION_NAME) -> Chroma:
     """
     Ingests document chunks into the vector store using append behavior.
 
@@ -60,7 +60,7 @@ def ingest_documents(chunks: list[Document]) -> Chroma:
         raise ValueError("No chunks provided for ingestion")
 
     try:
-        vector_store = get_vector_store()
+        vector_store = get_vector_store(collection_name)
         vector_store.add_documents(chunks)
     except Exception as e:
         raise RuntimeError(f"Failed to ingest documents: {e}") from e

@@ -44,12 +44,16 @@ function parseSources(raw: string): { content: string; sources: Source[] } {
   }
 }
 
-export function useChat() {
+export function useChat(userId: string) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
 
   const clearMessages = useCallback(() => {
     setMessages([]);
+  }, []);
+
+  const replaceMessages = useCallback((nextMessages: Message[]) => {
+    setMessages(nextMessages);
   }, []);
 
   const sendMessage = useCallback(async (question: string) => {
@@ -76,7 +80,7 @@ export function useChat() {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: trimmed }),
+        body: JSON.stringify({ question: trimmed, userId }),
       });
 
       if (!response.ok) {
@@ -127,7 +131,7 @@ export function useChat() {
     } finally {
       setIsStreaming(false);
     }
-  }, [isStreaming]);
+  }, [isStreaming, userId]);
 
-  return { messages, isStreaming, sendMessage, clearMessages };
+  return { messages, isStreaming, sendMessage, clearMessages, replaceMessages };
 }

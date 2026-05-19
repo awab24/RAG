@@ -19,3 +19,12 @@ export interface FileInfo {
   status: "uploading" | "uploaded" | "ingesting" | "ingested" | "error";
   errorMessage?: string;
 }
+
+export interface Conversation {
+  _id: string;
+  user: string;
+  title: string;
+  messages: Message[];
+  createdAt: string;
+  updatedAt: string;
+}

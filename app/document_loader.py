@@ -7,11 +7,11 @@ from langchain_community.document_loaders import (
 )
 from pathlib import Path
 
-from .config import DOCS_DIR
+from .config import DOCS_DIR, INGESTED_FILES_REGISTRY
 from .file_registry import is_already_ingested, mark_as_ingested
 
 
-def load_documents(directory: Path = DOCS_DIR) -> list[Document]:
+def load_documents(directory: Path = DOCS_DIR, registry_path: Path = INGESTED_FILES_REGISTRY) -> list[Document]:
     documents = []
 
     loaders = {
@@ -41,7 +41,7 @@ def load_documents(directory: Path = DOCS_DIR) -> list[Document]:
                 continue
 
             #  skip prev ingested files
-            if is_already_ingested(file_path):
+            if is_already_ingested(file_path, registry_path):
                 print(f"Skipping already-ingested file: {file_path.name}")
                 continue
 
@@ -49,7 +49,7 @@ def load_documents(directory: Path = DOCS_DIR) -> list[Document]:
             try:
                 loader = loaders[file_path.suffix.lower()](str(file_path))
                 documents.extend(loader.load())
-                mark_as_ingested(file_path)
+                mark_as_ingested(file_path, registry_path)
                 print(f"Loaded {file_path.name}")
             except Exception as e:
                 print(f"Failed to load {file_path.name}: {e}")

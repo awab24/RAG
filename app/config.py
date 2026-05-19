@@ -24,6 +24,25 @@ CHUNK_OVERLAP = 150
 COLLECTION_NAME = "rag_documents"
 RETRIEVER_K = 8
 
+
+def safe_user_id(user_id: str) -> str:
+    safe = "".join(ch for ch in user_id if ch.isalnum() or ch in ("-", "_"))
+    if not safe:
+        raise ValueError("A valid userId is required.")
+    return safe
+
+
+def user_docs_dir(user_id: str) -> Path:
+    return DOCS_DIR / safe_user_id(user_id)
+
+
+def user_registry_path(user_id: str) -> Path:
+    return BASE_DIR / "user_file_registries" / f"{safe_user_id(user_id)}.json"
+
+
+def user_collection_name(user_id: str) -> str:
+    return f"{COLLECTION_NAME}_{safe_user_id(user_id)}"
+
 # --- Hybrid RAG settings ---
 
 # Number of retriived chunks from the vector store and the BM25 retriever

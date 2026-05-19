@@ -9,7 +9,7 @@ from langchain_openai import ChatOpenAI
 from pypdf import PdfReader
 
 from .retriever import get_retriever
-from .config import DOCS_DIR, LLM_MODEL
+from .config import COLLECTION_NAME, DOCS_DIR, LLM_MODEL
 from .vector_store import get_vector_store
 
 SYSTEM_PROMPT = """You are a helpful document assistant.
@@ -121,8 +121,8 @@ def classify_question(question: str) -> str:
     return INTENT_DOCUMENT_QA
 
 
-def _load_overview_docs(limit: int = 30) -> list[Document]:
-    vector_store = get_vector_store()
+def _load_overview_docs(collection_name: str = COLLECTION_NAME, limit: int = 30) -> list[Document]:
+    vector_store = get_vector_store(collection_name)
     result = vector_store.get(include=["documents", "metadatas"])
 
     texts = result.get("documents") or []
@@ -139,8 +139,8 @@ def _load_overview_docs(limit: int = 30) -> list[Document]:
     return docs[:limit]
 
 
-def _source_file_names() -> list[str]:
-    vector_store = get_vector_store()
+def _source_file_names(collection_name: str = COLLECTION_NAME) -> list[str]:
+    vector_store = get_vector_store(collection_name)
     result = vector_store.get(include=["metadatas"])
     metadatas = result.get("metadatas") or []
     names = {
@@ -178,7 +178,11 @@ def _page_count(file_path: Path) -> int | None:
         return len(PdfReader(file).pages)
 
 
-def answer_file_stats(question: str) -> dict | None:
+def answer_file_stats(
+    question: str,
+    docs_dir: Path = DOCS_DIR,
+    collection_name: str = COLLECTION_NAME,
+) -> dict | None:
     normalized = question.lower()
     wants_words = "word" in normalized
     wants_pages = "page" in normalized
@@ -192,8 +196,8 @@ def answer_file_stats(question: str) -> dict | None:
 
     rows = []
     source_docs = []
-    for file_name in _source_file_names():
-        file_path = DOCS_DIR / file_name
+    for file_name in _source_file_names(collection_name):
+        file_path = docs_dir / file_name
         if not file_path.exists():
             continue
 
@@ -251,17 +255,22 @@ def answer_file_stats(question: str) -> dict | None:
     }
 
 
-def get_context_docs(question: str, retriever, intent: str | None = None) -> list[Document]:
+def get_context_docs(
+    question: str,
+    retriever,
+    intent: str | None = None,
+    collection_name: str = COLLECTION_NAME,
+) -> list[Document]:
     intent = intent or classify_question(question)
     if intent in (INTENT_OVERVIEW, INTENT_CODE_GENERATION):
-        overview_docs = _load_overview_docs()
+        overview_docs = _load_overview_docs(collection_name)
         if overview_docs:
             return overview_docs
     return retriever.invoke(question)
 
 
-def build_rag_chain():
-    retriever = get_retriever()
+def build_rag_chain(collection_name: str = COLLECTION_NAME):
+    retriever = get_retriever(collection_name=collection_name)
     llm = ChatOpenAI(model=LLM_MODEL, temperature=0, timeout=30, max_retries=2)
 
     prompt = ChatPromptTemplate.from_messages([
@@ -273,18 +282,24 @@ def build_rag_chain():
     return chain, retriever
 
 
-def ask(question: str, chain, retriever) -> dict:
+def ask(
+    question: str,
+    chain,
+    retriever,
+    docs_dir: Path = DOCS_DIR,
+    collection_name: str = COLLECTION_NAME,
+) -> dict:
     if not question or not question.strip():
         raise ValueError("Question cannot be empty")
 
     try:
         intent = classify_question(question)
         if intent == INTENT_FILE_STATS:
-            stats = answer_file_stats(question)
+            stats = answer_file_stats(question, docs_dir, collection_name)
             if stats:
                 return stats
 
-        source_docs = get_context_docs(question, retriever, intent)
+        source_docs = get_context_docs(question, retriever, intent, collection_name)
         answer = chain.invoke({'context': format_docs(source_docs), 'question': question})
     except Exception as e:
         raise RuntimeError(f"Failed to answer question: {e}") from e
@@ -295,21 +310,27 @@ def ask(question: str, chain, retriever) -> dict:
     }
 
 
-def stream_ask(question: str, chain, retriever) -> dict:
+def stream_ask(
+    question: str,
+    chain,
+    retriever,
+    docs_dir: Path = DOCS_DIR,
+    collection_name: str = COLLECTION_NAME,
+) -> dict:
     if not question or not question.strip():
         raise ValueError("Question cannot be empty")
 
     try:
         intent = classify_question(question)
         if intent == INTENT_FILE_STATS:
-            stats = answer_file_stats(question)
+            stats = answer_file_stats(question, docs_dir, collection_name)
             if stats:
                 return {
                     "stream": iter([stats["answer"]]),
                     "source_docs": stats["source_docs"],
                 }
 
-        source_docs = get_context_docs(question, retriever, intent)
+        source_docs = get_context_docs(question, retriever, intent, collection_name)
     except Exception as e:
         raise RuntimeError(f"Failed to retrieve documents: {e}") from e
 
