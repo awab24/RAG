@@ -1,0 +1,19 @@
+{
+  "name": "rag-lmx-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Separate MongoDB API for RAG-LMX frontend user storage",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^5.2.1",
+    "mongoose": "^9.0.2"
+  }
+}
